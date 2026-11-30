@@ -23,6 +23,17 @@ on:
         description: "Publish to Hex.pm on version tags"
         type: boolean
         default: true
+      enable-npm-test:
+        description: >
+          Run `npm ci` and `npm test` in `npm-directory`, for a package that
+          ships JavaScript. Node is installed from the `nodejs` entry in
+          `.tool-versions`.
+        type: boolean
+        default: false
+      npm-directory:
+        description: "Directory holding the package.json that `enable-npm-test` runs in"
+        type: string
+        default: "assets"
       os-packages:
         description: >
           Space-separated apt packages to install before compiling. For
@@ -324,6 +335,31 @@ jobs:
       - name: REUSE compliance check
         uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6
 
+  npm-test:
+    name: npm test
+    runs-on: ubuntu-latest
+    if: ${{ inputs.enable-npm-test }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install OS packages
+        if: inputs.os-packages != ''
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ${{ inputs.os-packages }}
+      # A package.json may depend on a Mix dependency's own JavaScript through
+      # a `file:../deps/...` path - Phoenix and LiveView ship theirs that way -
+      # which `npm ci` can only resolve once the Mix dependencies are fetched.
+      - uses: team-alembic/staple-actions/actions/mix-deps-get@d0100ed95465c8874abf7e7a0e3a95d0402ca010 # main
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .tool-versions
+      - name: npm ci
+        run: npm ci
+        working-directory: ${{ inputs.npm-directory }}
+      - name: npm test
+        run: npm test
+        working-directory: ${{ inputs.npm-directory }}
+
   build-docs:
     name: mix docs
     runs-on: ubuntu-latest
@@ -375,6 +411,7 @@ jobs:
       - audit
       - unused-deps
       - reuse
+      - npm-test
       - build-docs
     steps:
       - name: Check all jobs passed
@@ -396,6 +433,7 @@ jobs:
           if [[ "${{ needs.compatibility.result }}" != "success" && "${{ needs.compatibility.result }}" != "skipped" ]]; then exit 1; fi
           if [[ "${{ needs.spark-formatter.result }}" != "success" && "${{ needs.spark-formatter.result }}" != "skipped" ]]; then exit 1; fi
           if [[ "${{ needs.spark-cheat-sheets.result }}" != "success" && "${{ needs.spark-cheat-sheets.result }}" != "skipped" ]]; then exit 1; fi
+          if [[ "${{ needs.npm-test.result }}" != "success" && "${{ needs.npm-test.result }}" != "skipped" ]]; then exit 1; fi
           echo "All checks passed!"
 
   release:
