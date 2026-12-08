@@ -23,6 +23,14 @@ on:
         description: "Publish to Hex.pm on version tags"
         type: boolean
         default: true
+      enable-bb-inference-cache:
+        description: >
+          Cache `bb_inference`'s download directory between runs, for a
+          package whose test build fetches real model artefacts. Every job
+          that compiles in the test environment runs the `:bb_inference`
+          compiler, which would otherwise download them again in each job.
+        type: boolean
+        default: false
       enable-npm-test:
         description: >
           Run `npm ci` and `npm test` in `npm-directory`, for a package that
@@ -58,6 +66,17 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ${{ inputs.os-packages }}
+      # Only this job saves the cache. Every other job that compiles waits
+      # for it and restores what it saved, rather than racing to save the
+      # same key. The directory is content-addressed by sha256, so a key
+      # that has moved on still restores every artefact fetched before.
+      - name: Cache bb_inference artefacts
+        if: inputs.enable-bb-inference-cache
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ~/.cache/bb_inference
+          key: bb-inference-${{ hashFiles('mix.exs', 'config/**', 'lib/**', 'test/**') }}
+          restore-keys: bb-inference-
       - uses: team-alembic/staple-actions/actions/install-elixir@d0100ed95465c8874abf7e7a0e3a95d0402ca010 # main
       - name: Set OS deps compile partition count
         run: echo "MIX_OS_DEPS_COMPILE_PARTITION_COUNT=$(($(lscpu -p | grep -v '^#' | sort -u -t, -k 2,4 | wc -l) / 2))" >> $GITHUB_ENV
@@ -77,6 +96,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ${{ inputs.os-packages }}
+      - name: Restore bb_inference artefacts
+        if: inputs.enable-bb-inference-cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ~/.cache/bb_inference
+          key: bb-inference-${{ hashFiles('mix.exs', 'config/**', 'lib/**', 'test/**') }}
+          restore-keys: bb-inference-
       - uses: team-alembic/staple-actions/actions/mix-test@d0100ed95465c8874abf7e7a0e3a95d0402ca010 # main
         with:
           mix-env: test
@@ -193,6 +219,13 @@ jobs:
       # No --warnings-as-errors here: older Elixir versions emit warnings the
       # pinned one does not, and this job is about compiling and passing, not
       # warning hygiene. build-test covers that on the pinned version.
+      - name: Restore bb_inference artefacts
+        if: inputs.enable-bb-inference-cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ~/.cache/bb_inference
+          key: bb-inference-${{ hashFiles('mix.exs', 'config/**', 'lib/**', 'test/**') }}
+          restore-keys: bb-inference-
       - uses: team-alembic/staple-actions/actions/mix-test@d0100ed95465c8874abf7e7a0e3a95d0402ca010 # main
         with:
           mix-env: test
@@ -211,6 +244,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ${{ inputs.os-packages }}
+      - name: Restore bb_inference artefacts
+        if: inputs.enable-bb-inference-cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ~/.cache/bb_inference
+          key: bb-inference-${{ hashFiles('mix.exs', 'config/**', 'lib/**', 'test/**') }}
+          restore-keys: bb-inference-
       - uses: team-alembic/staple-actions/actions/mix-credo@d0100ed95465c8874abf7e7a0e3a95d0402ca010 # main
         with:
           mix-env: test
@@ -236,6 +276,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ${{ inputs.os-packages }}
+      - name: Restore bb_inference artefacts
+        if: inputs.enable-bb-inference-cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ~/.cache/bb_inference
+          key: bb-inference-${{ hashFiles('mix.exs', 'config/**', 'lib/**', 'test/**') }}
+          restore-keys: bb-inference-
       - uses: team-alembic/staple-actions/actions/mix-format@d0100ed95465c8874abf7e7a0e3a95d0402ca010 # main
         with:
           mix-env: test
@@ -252,6 +299,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ${{ inputs.os-packages }}
+      - name: Restore bb_inference artefacts
+        if: inputs.enable-bb-inference-cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ~/.cache/bb_inference
+          key: bb-inference-${{ hashFiles('mix.exs', 'config/**', 'lib/**', 'test/**') }}
+          restore-keys: bb-inference-
       - uses: team-alembic/staple-actions/actions/mix-task@d0100ed95465c8874abf7e7a0e3a95d0402ca010 # main
         with:
           mix-env: test
@@ -269,6 +323,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ${{ inputs.os-packages }}
+      - name: Restore bb_inference artefacts
+        if: inputs.enable-bb-inference-cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ~/.cache/bb_inference
+          key: bb-inference-${{ hashFiles('mix.exs', 'config/**', 'lib/**', 'test/**') }}
+          restore-keys: bb-inference-
       - uses: team-alembic/staple-actions/actions/mix-task@d0100ed95465c8874abf7e7a0e3a95d0402ca010 # main
         with:
           mix-env: test
@@ -289,6 +350,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ${{ inputs.os-packages }}
+      - name: Restore bb_inference artefacts
+        if: inputs.enable-bb-inference-cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ~/.cache/bb_inference
+          key: bb-inference-${{ hashFiles('mix.exs', 'config/**', 'lib/**', 'test/**') }}
+          restore-keys: bb-inference-
       - uses: team-alembic/staple-actions/actions/mix-dialyzer@d0100ed95465c8874abf7e7a0e3a95d0402ca010 # main
         with:
           mix-env: test
@@ -317,6 +385,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ${{ inputs.os-packages }}
+      - name: Restore bb_inference artefacts
+        if: inputs.enable-bb-inference-cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ~/.cache/bb_inference
+          key: bb-inference-${{ hashFiles('mix.exs', 'config/**', 'lib/**', 'test/**') }}
+          restore-keys: bb-inference-
       - uses: team-alembic/staple-actions/actions/mix-task@d0100ed95465c8874abf7e7a0e3a95d0402ca010 # main
         with:
           mix-env: test
